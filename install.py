@@ -33,8 +33,6 @@ def untar_file(tar_file_path, extract_path):
 def move_file(src_path, dst_path):
     files = [
         "huawei_harfbuzz.patch",
-        "CVE-2026-22693.patch",
-        "backport-harfbuzz-disallow-during-callback.patch",
         "CVE-2026-113679.patch",
         "CVE-2026-113680.patch"
     ]
@@ -58,8 +56,6 @@ def apply_patch(patch_file, target_dir):
 def do_patch(target_dir):
     patch_file = [
         "huawei_harfbuzz.patch",
-        "CVE-2026-22693.patch",
-        "backport-harfbuzz-disallow-during-callback.patch",
         "CVE-2026-113679.patch",
         "CVE-2026-113680.patch"
     ]
@@ -73,8 +69,8 @@ def main():
     harfbuzz_path.add_argument('--gen-dir', help='generate path of log', required=True)
     harfbuzz_path.add_argument('--source-dir', help='generate path of log', required=True)
     args = harfbuzz_path.parse_args()
-    tar_file_path = os.path.join(args.source_dir, "harfbuzz-11.0.0.tar.xz")
-    target_dir = os.path.join(args.gen_dir, "harfbuzz-11.0.0")
+    tar_file_path = os.path.join(args.source_dir, "harfbuzz-14.3.0.tar.xz")
+    target_dir = os.path.join(args.gen_dir, "harfbuzz-14.3.0")
 
     untar_file(tar_file_path, args.gen_dir)
     move_file(args.source_dir, target_dir)
