@@ -1,48 +1,29 @@
-From 847c0d2d7901446c4c6df54c7361792d9b637ec8 Mon Sep 17 00:00:00 2001
-From: Zacoh <kouzhenrong@h-partners.com>
-Date: Wed, 14 May 2025 14:17:05 +0800
-Subject: [PATCH] harfbuzz update 11.0.0
-
----
- src/OT/Color/COLR/COLR.hh               | 506 ++++++++++++++++++++++++
- src/OT/Layout/Common/CoverageFormat2.hh |   4 +
- src/OT/glyf/Glyph.hh                    | 244 ++++++++++++
- src/OT/glyf/GlyphHeader.hh              |  25 ++
- src/hb-open-type.hh                     |   6 +
- src/hb-ot-cmap-table.hh                 |  19 +
- src/hb-ot-layout-common.hh              |  36 ++
- src/hb-ot-layout-gpos-table.hh          |  20 +
- src/hb-ot-layout-gsubgpos.hh            |   7 +
- src/hb-static.cc                        |   5 +
- 10 files changed, 872 insertions(+)
-
 diff --git a/src/OT/Color/COLR/COLR.hh b/src/OT/Color/COLR/COLR.hh
-index 16cd96e..46b96db 100644
+index f37fa5c..5f1987d 100644
 --- a/src/OT/Color/COLR/COLR.hh
 +++ b/src/OT/Color/COLR/COLR.hh
-@@ -915,6 +915,12 @@ struct PaintGlyph
- {
-   void closurev1 (hb_colrv1_closure_context_t* c) const;
+@@ -1002,6 +1002,11 @@ struct PaintGlyph
+   HB_INTERNAL void dependv1 (hb_colrv1_depend_context_t* c) const;
+   HB_INTERNAL void closurev1 (hb_colrv1_closure_context_t* c) const;
  
 +#ifdef ENABLE_ICCARM
 +  bool subset (hb_subset_context_t *c,
 +               const ItemVarStoreInstancer &instancer) const;
 +  bool sanitize (hb_sanitize_context_t *c) const;
-+  void paint_glyph (hb_paint_context_t *c) const;
-+#else
++#else 
    bool subset (hb_subset_context_t *c,
                 const ItemVarStoreInstancer &instancer) const
    {
-@@ -946,6 +952,7 @@ struct PaintGlyph
-     c->funcs->pop_clip (c->data);
-     c->funcs->pop_transform (c->data);
+@@ -1021,6 +1026,7 @@ struct PaintGlyph
+     TRACE_SANITIZE (this);
+     return_trace (c->check_struct (this) && paint.sanitize (c, this));
    }
 +#endif
  
-   HBUINT8		format; /* format = 10 */
-   Offset24To<Paint>	paint;  /* Offset (from beginning of PaintGlyph table) to Paint subtable. */
-@@ -1027,6 +1034,13 @@ struct PaintTranslate
- {
+   inline void paint_glyph (hb_paint_context_t *c) const;
+ 
+@@ -1107,6 +1113,13 @@ struct PaintTranslate
+   HB_INTERNAL void dependv1 (hb_colrv1_depend_context_t* c) const;
    HB_INTERNAL void closurev1 (hb_colrv1_closure_context_t* c) const;
  
 +#ifdef ENABLE_ICCARM
@@ -55,16 +36,16 @@ index 16cd96e..46b96db 100644
    bool subset (hb_subset_context_t *c,
                 const ItemVarStoreInstancer &instancer,
                 uint32_t varIdxBase) const
-@@ -1063,6 +1077,7 @@ struct PaintTranslate
+@@ -1143,6 +1156,7 @@ struct PaintTranslate
      c->recurse (this+src);
-     if (p1) c->funcs->pop_transform (c->data);
+     c->funcs->pop_transform (c->data);
    }
 +#endif
  
    HBUINT8		format; /* format = 14(noVar) or 15 (Var) */
    Offset24To<Paint>	src; /* Offset (from beginning of PaintTranslate table) to Paint subtable. */
-@@ -1076,6 +1091,13 @@ struct PaintScale
- {
+@@ -1157,6 +1171,13 @@ struct PaintScale
+   HB_INTERNAL void dependv1 (hb_colrv1_depend_context_t* c) const;
    HB_INTERNAL void closurev1 (hb_colrv1_closure_context_t* c) const;
  
 +#ifdef ENABLE_ICCARM
@@ -77,16 +58,16 @@ index 16cd96e..46b96db 100644
    bool subset (hb_subset_context_t *c,
                 const ItemVarStoreInstancer &instancer,
                 uint32_t varIdxBase) const
-@@ -1112,6 +1134,7 @@ struct PaintScale
+@@ -1193,6 +1214,7 @@ struct PaintScale
      c->recurse (this+src);
-     if (p1) c->funcs->pop_transform (c->data);
+     c->funcs->pop_transform (c->data);
    }
 +#endif
  
    HBUINT8		format; /* format = 16 (noVar) or 17(Var) */
    Offset24To<Paint>	src; /* Offset (from beginning of PaintScale table) to Paint subtable. */
-@@ -1125,6 +1148,13 @@ struct PaintScaleAroundCenter
- {
+@@ -1207,6 +1229,13 @@ struct PaintScaleAroundCenter
+   HB_INTERNAL void dependv1 (hb_colrv1_depend_context_t* c) const;
    HB_INTERNAL void closurev1 (hb_colrv1_closure_context_t* c) const;
  
 +#ifdef ENABLE_ICCARM
@@ -99,16 +80,16 @@ index 16cd96e..46b96db 100644
    bool subset (hb_subset_context_t *c,
                 const ItemVarStoreInstancer &instancer,
                 uint32_t varIdxBase) const
-@@ -1169,6 +1199,7 @@ struct PaintScaleAroundCenter
-     if (p2) c->funcs->pop_transform (c->data);
-     if (p1) c->funcs->pop_transform (c->data);
+@@ -1247,6 +1276,7 @@ struct PaintScaleAroundCenter
+     c->recurse (this+src);
+     c->funcs->pop_transform (c->data);
    }
 +#endif
  
    HBUINT8		format; /* format = 18 (noVar) or 19(Var) */
    Offset24To<Paint>	src; /* Offset (from beginning of PaintScaleAroundCenter table) to Paint subtable. */
-@@ -1184,6 +1215,13 @@ struct PaintScaleUniform
- {
+@@ -1263,6 +1293,13 @@ struct PaintScaleUniform
+   HB_INTERNAL void dependv1 (hb_colrv1_depend_context_t* c) const;
    HB_INTERNAL void closurev1 (hb_colrv1_closure_context_t* c) const;
  
 +#ifdef ENABLE_ICCARM
@@ -121,16 +102,16 @@ index 16cd96e..46b96db 100644
    bool subset (hb_subset_context_t *c,
                 const ItemVarStoreInstancer &instancer,
                 uint32_t varIdxBase) const
-@@ -1216,6 +1254,7 @@ struct PaintScaleUniform
+@@ -1295,6 +1332,7 @@ struct PaintScaleUniform
      c->recurse (this+src);
-     if (p1) c->funcs->pop_transform (c->data);
+     c->funcs->pop_transform (c->data);
    }
 +#endif
  
    HBUINT8		format; /* format = 20 (noVar) or 21(Var) */
    Offset24To<Paint>	src; /* Offset (from beginning of PaintScaleUniform table) to Paint subtable. */
-@@ -1228,6 +1267,13 @@ struct PaintScaleUniformAroundCenter
- {
+@@ -1308,6 +1346,13 @@ struct PaintScaleUniformAroundCenter
+   HB_INTERNAL void dependv1 (hb_colrv1_depend_context_t* c) const;
    HB_INTERNAL void closurev1 (hb_colrv1_closure_context_t* c) const;
  
 +#ifdef ENABLE_ICCARM
@@ -143,16 +124,16 @@ index 16cd96e..46b96db 100644
    bool subset (hb_subset_context_t *c,
                 const ItemVarStoreInstancer &instancer,
                 uint32_t varIdxBase) const
-@@ -1270,6 +1316,7 @@ struct PaintScaleUniformAroundCenter
-     if (p2) c->funcs->pop_transform (c->data);
-     if (p1) c->funcs->pop_transform (c->data);
+@@ -1346,6 +1391,7 @@ struct PaintScaleUniformAroundCenter
+     c->recurse (this+src);
+     c->funcs->pop_transform (c->data);
    }
 +#endif
  
    HBUINT8		format; /* format = 22 (noVar) or 23(Var) */
    Offset24To<Paint>	src; /* Offset (from beginning of PaintScaleUniformAroundCenter table) to Paint subtable. */
-@@ -1284,6 +1331,13 @@ struct PaintRotate
- {
+@@ -1361,6 +1407,13 @@ struct PaintRotate
+   HB_INTERNAL void dependv1 (hb_colrv1_depend_context_t* c) const;
    HB_INTERNAL void closurev1 (hb_colrv1_closure_context_t* c) const;
  
 +#ifdef ENABLE_ICCARM
@@ -165,16 +146,16 @@ index 16cd96e..46b96db 100644
    bool subset (hb_subset_context_t *c,
                 const ItemVarStoreInstancer &instancer,
                 uint32_t varIdxBase) const
-@@ -1316,6 +1370,7 @@ struct PaintRotate
+@@ -1393,6 +1446,7 @@ struct PaintRotate
      c->recurse (this+src);
-     if (p1) c->funcs->pop_transform (c->data);
+     c->funcs->pop_transform (c->data);
    }
 +#endif
  
    HBUINT8		format; /* format = 24 (noVar) or 25(Var) */
    Offset24To<Paint>	src; /* Offset (from beginning of PaintRotate table) to Paint subtable. */
-@@ -1328,6 +1383,13 @@ struct PaintRotateAroundCenter
- {
+@@ -1406,6 +1460,13 @@ struct PaintRotateAroundCenter
+   HB_INTERNAL void dependv1 (hb_colrv1_depend_context_t* c) const;
    HB_INTERNAL void closurev1 (hb_colrv1_closure_context_t* c) const;
  
 +#ifdef ENABLE_ICCARM
@@ -187,16 +168,16 @@ index 16cd96e..46b96db 100644
    bool subset (hb_subset_context_t *c,
                 const ItemVarStoreInstancer &instancer,
                 uint32_t varIdxBase) const
-@@ -1370,6 +1432,7 @@ struct PaintRotateAroundCenter
-     if (p2) c->funcs->pop_transform (c->data);
-     if (p1) c->funcs->pop_transform (c->data);
+@@ -1444,6 +1505,7 @@ struct PaintRotateAroundCenter
+     c->recurse (this+src);
+     c->funcs->pop_transform (c->data);
    }
 +#endif
  
    HBUINT8		format; /* format = 26 (noVar) or 27(Var) */
    Offset24To<Paint>	src; /* Offset (from beginning of PaintRotateAroundCenter table) to Paint subtable. */
-@@ -1384,6 +1447,13 @@ struct PaintSkew
- {
+@@ -1459,6 +1521,13 @@ struct PaintSkew
+   HB_INTERNAL void dependv1 (hb_colrv1_depend_context_t* c) const;
    HB_INTERNAL void closurev1 (hb_colrv1_closure_context_t* c) const;
  
 +#ifdef ENABLE_ICCARM
@@ -209,16 +190,16 @@ index 16cd96e..46b96db 100644
    bool subset (hb_subset_context_t *c,
                 const ItemVarStoreInstancer &instancer,
                 uint32_t varIdxBase) const
-@@ -1420,6 +1490,7 @@ struct PaintSkew
+@@ -1495,6 +1564,7 @@ struct PaintSkew
      c->recurse (this+src);
-     if (p1) c->funcs->pop_transform (c->data);
+     c->funcs->pop_transform (c->data);
    }
 +#endif
  
    HBUINT8		format; /* format = 28(noVar) or 29 (Var) */
    Offset24To<Paint>	src; /* Offset (from beginning of PaintSkew table) to Paint subtable. */
-@@ -1433,6 +1504,13 @@ struct PaintSkewAroundCenter
- {
+@@ -1509,6 +1579,13 @@ struct PaintSkewAroundCenter
+   HB_INTERNAL void dependv1 (hb_colrv1_depend_context_t* c) const;
    HB_INTERNAL void closurev1 (hb_colrv1_closure_context_t* c) const;
  
 +#ifdef ENABLE_ICCARM
@@ -231,17 +212,17 @@ index 16cd96e..46b96db 100644
    bool subset (hb_subset_context_t *c,
                 const ItemVarStoreInstancer &instancer,
                 uint32_t varIdxBase) const
-@@ -1477,6 +1555,7 @@ struct PaintSkewAroundCenter
-     if (p2) c->funcs->pop_transform (c->data);
-     if (p1) c->funcs->pop_transform (c->data);
+@@ -1549,6 +1626,7 @@ struct PaintSkewAroundCenter
+     c->recurse (this+src);
+     c->funcs->pop_transform (c->data);
    }
 +#endif
  
    HBUINT8		format; /* format = 30(noVar) or 31 (Var) */
    Offset24To<Paint>	src; /* Offset (from beginning of PaintSkewAroundCenter table) to Paint subtable. */
-@@ -1492,6 +1571,12 @@ struct PaintComposite
- {
-   void closurev1 (hb_colrv1_closure_context_t* c) const;
+@@ -1565,6 +1643,12 @@ struct PaintComposite
+   HB_INTERNAL void dependv1 (hb_colrv1_depend_context_t* c) const;
+   HB_INTERNAL void closurev1 (hb_colrv1_closure_context_t* c) const;
  
 +#ifdef ENABLE_ICCARM
 +  bool subset (hb_subset_context_t *c,
@@ -252,15 +233,15 @@ index 16cd96e..46b96db 100644
    bool subset (hb_subset_context_t *c,
                 const ItemVarStoreInstancer &instancer) const
    {
-@@ -1524,6 +1609,7 @@ struct PaintComposite
-     c->funcs->pop_group (c->data, (hb_paint_composite_mode_t) (int) mode);
+@@ -1635,6 +1719,7 @@ struct PaintComposite
+     c->funcs->pop_group (c->data, composite_mode);
      c->funcs->pop_group (c->data, HB_PAINT_COMPOSITE_MODE_SRC_OVER);
    }
 +#endif
  
    HBUINT8		format; /* format = 32 */
    Offset24To<Paint>	src; /* Offset (from beginning of PaintComposite table) to source Paint subtable. */
-@@ -1920,6 +2006,426 @@ struct Paint
+@@ -2040,6 +2125,436 @@ struct Paint
    DEFINE_SIZE_MIN (2);
  };
  
@@ -283,18 +264,6 @@ index 16cd96e..46b96db 100644
 +{
 +  TRACE_SANITIZE (this);
 +  return_trace (c->check_struct (this) && paint.sanitize (c, this));
-+}
-+
-+inline void PaintGlyph::paint_glyph (hb_paint_context_t *c) const
-+{
-+  TRACE_PAINT (this);
-+  c->funcs->push_inverse_font_transform (c->data, c->font);
-+  c->funcs->push_clip_glyph (c->data, gid, c->font);
-+  c->funcs->push_font_transform (c->data, c->font);
-+  c->recurse (this+paint);
-+  c->funcs->pop_transform (c->data);
-+  c->funcs->pop_clip (c->data);
-+  c->funcs->pop_transform (c->data);
 +}
 +
 +inline bool PaintTranslate::subset (hb_subset_context_t *c,
@@ -329,9 +298,9 @@ index 16cd96e..46b96db 100644
 +  float ddx = dx + c->instancer (varIdxBase, 0);
 +  float ddy = dy + c->instancer (varIdxBase, 1);
 +
-+  bool p1 = c->funcs->push_translate (c->data, ddx, ddy);
++  c->funcs->push_translate (c->data, ddx, ddy);
 +  c->recurse (this+src);
-+  if (p1) c->funcs->pop_transform (c->data);
++  c->funcs->pop_transform (c->data);
 +}
 +
 +inline bool PaintScale::subset (hb_subset_context_t *c,
@@ -366,9 +335,9 @@ index 16cd96e..46b96db 100644
 +  float sx = scaleX.to_float (c->instancer (varIdxBase, 0));
 +  float sy = scaleY.to_float (c->instancer (varIdxBase, 1));
 +
-+  bool p1 = c->funcs->push_scale (c->data, sx, sy);
++  c->funcs->push_scale (c->data, sx, sy);
 +  c->recurse (this+src);
-+  if (p1) c->funcs->pop_transform (c->data);
++  c->funcs->pop_transform (c->data);
 +}
 +
 +inline bool PaintScaleAroundCenter::subset (hb_subset_context_t *c,
@@ -407,13 +376,9 @@ index 16cd96e..46b96db 100644
 +  float tCenterX = centerX + c->instancer (varIdxBase, 2);
 +  float tCenterY = centerY + c->instancer (varIdxBase, 3);
 +
-+  bool p1 = c->funcs->push_translate (c->data, +tCenterX, +tCenterY);
-+  bool p2 = c->funcs->push_scale (c->data, sx, sy);
-+  bool p3 = c->funcs->push_translate (c->data, -tCenterX, -tCenterY);
++  c->funcs->push_scale_around_center (c->data, sx, sy, tCenterX, tCenterY);
 +  c->recurse (this+src);
-+  if (p3) c->funcs->pop_transform (c->data);
-+  if (p2) c->funcs->pop_transform (c->data);
-+  if (p1) c->funcs->pop_transform (c->data);
++  c->funcs->pop_transform (c->data);
 +}
 +
 +inline bool PaintScaleUniform::subset (hb_subset_context_t *c,
@@ -444,9 +409,9 @@ index 16cd96e..46b96db 100644
 +  TRACE_PAINT (this);
 +  float s = scale.to_float (c->instancer (varIdxBase, 0));
 +
-+  bool p1 = c->funcs->push_scale (c->data, s, s);
++  c->funcs->push_scale (c->data, s, s);
 +  c->recurse (this+src);
-+  if (p1) c->funcs->pop_transform (c->data);
++  c->funcs->pop_transform (c->data);
 +}
 +
 +inline bool PaintScaleUniformAroundCenter::subset (hb_subset_context_t *c,
@@ -483,13 +448,9 @@ index 16cd96e..46b96db 100644
 +  float tCenterX = centerX + c->instancer (varIdxBase, 1);
 +  float tCenterY = centerY + c->instancer (varIdxBase, 2);
 +
-+  bool p1 = c->funcs->push_translate (c->data, +tCenterX, +tCenterY);
-+  bool p2 = c->funcs->push_scale (c->data, s, s);
-+  bool p3 = c->funcs->push_translate (c->data, -tCenterX, -tCenterY);
++  c->funcs->push_scale_around_center (c->data, s, s, tCenterX, tCenterY);
 +  c->recurse (this+src);
-+  if (p3) c->funcs->pop_transform (c->data);
-+  if (p2) c->funcs->pop_transform (c->data);
-+  if (p1) c->funcs->pop_transform (c->data);
++  c->funcs->pop_transform (c->data);
 +}
 +
 +inline bool PaintRotate::subset (hb_subset_context_t *c,
@@ -520,9 +481,9 @@ index 16cd96e..46b96db 100644
 +  TRACE_PAINT (this);
 +  float a = angle.to_float (c->instancer (varIdxBase, 0));
 +
-+  bool p1 = c->funcs->push_rotate (c->data, a);
++  c->funcs->push_rotate (c->data, a);
 +  c->recurse (this+src);
-+  if (p1) c->funcs->pop_transform (c->data);
++  c->funcs->pop_transform (c->data);
 +}
 +
 +inline bool PaintRotateAroundCenter::subset (hb_subset_context_t *c,
@@ -559,13 +520,9 @@ index 16cd96e..46b96db 100644
 +  float tCenterX = centerX + c->instancer (varIdxBase, 1);
 +  float tCenterY = centerY + c->instancer (varIdxBase, 2);
 +
-+  bool p1 = c->funcs->push_translate (c->data, +tCenterX, +tCenterY);
-+  bool p2 = c->funcs->push_rotate (c->data, a);
-+  bool p3 = c->funcs->push_translate (c->data, -tCenterX, -tCenterY);
++  c->funcs->push_rotate_around_center (c->data, a, tCenterX, tCenterY);
 +  c->recurse (this+src);
-+  if (p3) c->funcs->pop_transform (c->data);
-+  if (p2) c->funcs->pop_transform (c->data);
-+  if (p1) c->funcs->pop_transform (c->data);
++  c->funcs->pop_transform (c->data);
 +}
 +
 +inline bool PaintSkew::subset (hb_subset_context_t *c,
@@ -600,9 +557,9 @@ index 16cd96e..46b96db 100644
 +  float sx = xSkewAngle.to_float(c->instancer (varIdxBase, 0));
 +  float sy = ySkewAngle.to_float(c->instancer (varIdxBase, 1));
 +
-+  bool p1 = c->funcs->push_skew (c->data, sx, sy);
++  c->funcs->push_skew (c->data, sx, sy);
 +  c->recurse (this+src);
-+  if (p1) c->funcs->pop_transform (c->data);
++  c->funcs->pop_transform (c->data);
 +}
 +
 +inline bool PaintSkewAroundCenter::subset (hb_subset_context_t *c,
@@ -641,13 +598,9 @@ index 16cd96e..46b96db 100644
 +  float tCenterX = centerX + c->instancer (varIdxBase, 2);
 +  float tCenterY = centerY + c->instancer (varIdxBase, 3);
 +
-+  bool p1 = c->funcs->push_translate (c->data, +tCenterX, +tCenterY);
-+  bool p2 = c->funcs->push_skew (c->data, sx, sy);
-+  bool p3 = c->funcs->push_translate (c->data, -tCenterX, -tCenterY);
++  c->funcs->push_skew_around_center (c->data, sx, sy, tCenterX, tCenterY);
 +  c->recurse (this+src);
-+  if (p3) c->funcs->pop_transform (c->data);
-+  if (p2) c->funcs->pop_transform (c->data);
-+  if (p1) c->funcs->pop_transform (c->data);
++  c->funcs->pop_transform (c->data);
 +}
 +
 +inline bool PaintComposite::subset (hb_subset_context_t *c,
@@ -675,11 +628,49 @@ index 16cd96e..46b96db 100644
 +inline void PaintComposite::paint_glyph (hb_paint_context_t *c) const
 +{
 +  TRACE_PAINT (this);
-+  c->funcs->push_group (c->data);
++  hb_paint_composite_mode_t composite_mode;
++  switch ((unsigned int) mode)
++  {
++    case HB_PAINT_COMPOSITE_MODE_CLEAR:
++    case HB_PAINT_COMPOSITE_MODE_SRC:
++    case HB_PAINT_COMPOSITE_MODE_DEST:
++    case HB_PAINT_COMPOSITE_MODE_SRC_OVER:
++    case HB_PAINT_COMPOSITE_MODE_DEST_OVER:
++    case HB_PAINT_COMPOSITE_MODE_SRC_IN:
++    case HB_PAINT_COMPOSITE_MODE_DEST_IN:
++    case HB_PAINT_COMPOSITE_MODE_SRC_OUT:
++    case HB_PAINT_COMPOSITE_MODE_DEST_OUT:
++    case HB_PAINT_COMPOSITE_MODE_SRC_ATOP:
++    case HB_PAINT_COMPOSITE_MODE_DEST_ATOP:
++    case HB_PAINT_COMPOSITE_MODE_XOR:
++    case HB_PAINT_COMPOSITE_MODE_PLUS:
++    case HB_PAINT_COMPOSITE_MODE_SCREEN:
++    case HB_PAINT_COMPOSITE_MODE_OVERLAY:
++    case HB_PAINT_COMPOSITE_MODE_DARKEN:
++    case HB_PAINT_COMPOSITE_MODE_LIGHTEN:
++    case HB_PAINT_COMPOSITE_MODE_COLOR_DODGE:
++    case HB_PAINT_COMPOSITE_MODE_COLOR_BURN:
++    case HB_PAINT_COMPOSITE_MODE_HARD_LIGHT:
++    case HB_PAINT_COMPOSITE_MODE_SOFT_LIGHT:
++    case HB_PAINT_COMPOSITE_MODE_DIFFERENCE:
++    case HB_PAINT_COMPOSITE_MODE_EXCLUSION:
++    case HB_PAINT_COMPOSITE_MODE_MULTIPLY:
++    case HB_PAINT_COMPOSITE_MODE_HSL_HUE:
++    case HB_PAINT_COMPOSITE_MODE_HSL_SATURATION:
++    case HB_PAINT_COMPOSITE_MODE_HSL_COLOR:
++    case HB_PAINT_COMPOSITE_MODE_HSL_LUMINOSITY:
++composite_mode = (hb_paint_composite_mode_t) (unsigned int) mode;
++break;
++    default:
++composite_mode = HB_PAINT_COMPOSITE_MODE_CLEAR;
++break;
++  }
++
++  c->funcs->push_group_for (c->data, HB_PAINT_COMPOSITE_MODE_SRC_OVER);
 +  c->recurse (this+backdrop);
-+  c->funcs->push_group (c->data);
++  c->funcs->push_group_for (c->data, composite_mode);
 +  c->recurse (this+src);
-+  c->funcs->pop_group (c->data, (hb_paint_composite_mode_t) (int) mode);
++  c->funcs->pop_group (c->data, composite_mode);
 +  c->funcs->pop_group (c->data, HB_PAINT_COMPOSITE_MODE_SRC_OVER);
 +}
 +#endif
@@ -688,7 +679,7 @@ index 16cd96e..46b96db 100644
  {
    int cmp (hb_codepoint_t g) const
 diff --git a/src/OT/Layout/Common/CoverageFormat2.hh b/src/OT/Layout/Common/CoverageFormat2.hh
-index dd577fd..18c93ac 100644
+index 19895ca..21eeefb 100644
 --- a/src/OT/Layout/Common/CoverageFormat2.hh
 +++ b/src/OT/Layout/Common/CoverageFormat2.hh
 @@ -70,7 +70,11 @@ struct CoverageFormat2_4
@@ -704,10 +695,10 @@ index dd577fd..18c93ac 100644
  
    template <typename Iterator,
 diff --git a/src/OT/glyf/Glyph.hh b/src/OT/glyf/Glyph.hh
-index 2c289d5..bb92986 100644
+index 83d3eae..3e502ee 100644
 --- a/src/OT/glyf/Glyph.hh
 +++ b/src/OT/glyf/Glyph.hh
-@@ -303,6 +303,21 @@ struct Glyph
+@@ -301,6 +301,22 @@ struct Glyph
    /* Note: Recursively calls itself.
     * all_points includes phantom points
     */
@@ -723,13 +714,14 @@ index 2c289d5..bb92986 100644
 +		   bool use_my_metrics = true,
 +		   bool phantom_only = false,
 +		   hb_array_t<const int> coords = hb_array_t<const int> (),
++		   hb_scalar_cache_t *gvar_cache = nullptr,
 +		   unsigned int depth = 0,
 +		   unsigned *edge_count = nullptr) const;
 +#else
    template <typename accelerator_t>
    bool get_points (hb_font_t *font, const accelerator_t &glyf_accelerator,
  		   contour_point_vector_t &all_points /* OUT */,
-@@ -529,6 +544,7 @@ struct Glyph
+@@ -533,6 +549,7 @@ struct Glyph
  
      return !all_points.in_error ();
    }
@@ -737,7 +729,7 @@ index 2c289d5..bb92986 100644
  
    bool get_extents_without_var_scaled (hb_font_t *font, const glyf_accelerator_t &glyf_accelerator,
  				       hb_glyph_extents_t *extents) const
-@@ -566,6 +582,234 @@ struct Glyph
+@@ -574,6 +591,240 @@ struct Glyph
    glyph_type_t type;
  };
  
@@ -753,6 +745,7 @@ index 2c289d5..bb92986 100644
 +      bool use_my_metrics,
 +      bool phantom_only,
 +      hb_array_t<const int> coords,
++      hb_scalar_cache_t *gvar_cache,
 +      unsigned int depth,
 +      unsigned *edge_count) const
 +{
@@ -767,7 +760,7 @@ index 2c289d5..bb92986 100644
 +    head_maxp_info->maxComponentDepth = hb_max (head_maxp_info->maxComponentDepth, depth);
 +  }
 +
-+  if (!coords)
++  if (!coords && font->has_nonzero_coords)
 +    coords = hb_array (font->coords, font->num_coords);
 +
 +  contour_point_vector_t &points = type == SIMPLE ? all_points : scratch.comp_points;
@@ -796,25 +789,23 @@ index 2c289d5..bb92986 100644
 +  if (unlikely (!points.resize (points.length + PHANTOM_COUNT))) return false;
 +  hb_array_t<contour_point_t> phantoms = points.as_array ().sub_array (points.length - PHANTOM_COUNT, PHANTOM_COUNT);
 +  {
++    // Duplicated code.
 +    int lsb = 0;
-+    int h_delta = glyf_accelerator.hmtx->get_leading_bearing_without_var_unscaled (gid, &lsb) ?
-+      (int) header->xMin - lsb : 0;
++    glyf_accelerator.hmtx->get_leading_bearing_without_var_unscaled (gid, &lsb);
++    int h_delta = (int) header->xMin - lsb;
 +    HB_UNUSED int tsb = 0;
-+    int v_orig  = (int) header->yMax +
 +#ifndef HB_NO_VERTICAL
-+      ((void) glyf_accelerator.vmtx->get_leading_bearing_without_var_unscaled (gid, &tsb), tsb)
-+#else
-+      0
++    glyf_accelerator.vmtx->get_leading_bearing_without_var_unscaled (gid, &tsb);
 +#endif
-+      ;
++    int v_orig  = (int) header->yMax + tsb;
 +    unsigned h_adv = glyf_accelerator.hmtx->get_advance_without_var_unscaled (gid);
 +    unsigned v_adv =
 +#ifndef HB_NO_VERTICAL
-+          glyf_accelerator.vmtx->get_advance_without_var_unscaled (gid)
++                      glyf_accelerator.vmtx->get_advance_without_var_unscaled (gid)
 +#else
-+          - font->face->get_upem ()
++                      - font->face->get_upem ()
 +#endif
-+          ;
++                      ;
 +    phantoms[PHANTOM_LEFT].x = h_delta;
 +    phantoms[PHANTOM_RIGHT].x = (int) h_adv + h_delta;
 +    phantoms[PHANTOM_TOP].y = v_orig;
@@ -822,22 +813,28 @@ index 2c289d5..bb92986 100644
 +  }
 +
 +#ifndef HB_NO_VAR
-+  if (coords)
++  if (hb_any (coords))
 +  {
 +#ifndef HB_NO_BEYOND_64K
 +    if (glyf_accelerator.GVAR->has_data ())
-+glyf_accelerator.GVAR->apply_deltas_to_points (gid,
-+                  coords,
-+                  points.as_array ().sub_array (old_length),
-+                  scratch,
-+                  phantom_only && type == SIMPLE);
++    {
++if (!glyf_accelerator.GVAR->apply_deltas_to_points (gid,
++                coords,
++                points.as_array ().sub_array (old_length),
++                scratch,
++                gvar_cache,
++                phantom_only && type == SIMPLE))
++  return false;
++    }
 +    else
 +#endif
-+glyf_accelerator.gvar->apply_deltas_to_points (gid,
-+                  coords,
-+                  points.as_array ().sub_array (old_length),
-+                  scratch,
-+                  phantom_only && type == SIMPLE);
++    if (!glyf_accelerator.gvar->apply_deltas_to_points (gid,
++              coords,
++              points.as_array ().sub_array (old_length),
++              scratch,
++              gvar_cache,
++              phantom_only && type == SIMPLE))
++      return false;
 +  }
 +#endif
 +
@@ -886,6 +883,7 @@ index 2c289d5..bb92986 100644
 +              use_my_metrics,
 +              phantom_only,
 +              coords,
++              gvar_cache,
 +              depth + 1,
 +              edge_count)))
 +{
@@ -1022,11 +1020,31 @@ index a43b669..14ab9d7 100644
  
  } /* namespace glyf_impl */
  } /* namespace OT */
+diff --git a/src/hb-debug.hh b/src/hb-debug.hh
+index 33307a5..a4b0655 100644
+--- a/src/hb-debug.hh
++++ b/src/hb-debug.hh
+@@ -186,9 +186,15 @@ _hb_debug_msg<0> (const char *what HB_UNUSED,
+ 		  const char *message HB_UNUSED,
+ 		  ...) {}
+ 
++#ifdef DISENABLE_MINI_DEBUG
++#define DEBUG_MSG_LEVEL(WHAT, OBJ, LEVEL, LEVEL_DIR, ...)
++#define DEBUG_MSG(WHAT, OBJ, ...)
++#define DEBUG_MSG_FUNC(WHAT, OBJ, ...)
++#else
+ #define DEBUG_MSG_LEVEL(WHAT, OBJ, LEVEL, LEVEL_DIR, ...)	_hb_debug_msg<HB_DEBUG_##WHAT> (#WHAT, (OBJ), nullptr,    true, (LEVEL), (LEVEL_DIR), __VA_ARGS__)
+ #define DEBUG_MSG(WHAT, OBJ, ...)				_hb_debug_msg<HB_DEBUG_##WHAT> (#WHAT, (OBJ), nullptr,    false, 0, 0, __VA_ARGS__)
+ #define DEBUG_MSG_FUNC(WHAT, OBJ, ...)				_hb_debug_msg<HB_DEBUG_##WHAT> (#WHAT, (OBJ), HB_FUNC, false, 0, 0, __VA_ARGS__)
++#endif
+ 
+ 
+ /*
 diff --git a/src/hb-open-type.hh b/src/hb-open-type.hh
-index f2040ea..844704a 100644
+index 9c7133d..b015c8d 100644
 --- a/src/hb-open-type.hh
 +++ b/src/hb-open-type.hh
-@@ -669,8 +669,14 @@ struct SortedUnsizedArrayOf : UnsizedArrayOf<Type>
+@@ -684,8 +684,14 @@ struct SortedUnsizedArrayOf : UnsizedArrayOf<Type>
    { return hb_sorted_array (this->arrayZ, len); }
    hb_sorted_array_t<const Type> as_array (unsigned int len) const
    { return hb_sorted_array (this->arrayZ, len); }
@@ -1042,42 +1060,46 @@ index f2040ea..844704a 100644
    template <typename T>
    Type &bsearch (unsigned int len, const T &x, Type &not_found = Crap (Type))
 diff --git a/src/hb-ot-cmap-table.hh b/src/hb-ot-cmap-table.hh
-index 7a7a77a..eaba5d2 100644
+index 91be90f..38a3b72 100644
 --- a/src/hb-ot-cmap-table.hh
 +++ b/src/hb-ot-cmap-table.hh
-@@ -1695,6 +1695,10 @@ struct SubtableUnicodesCache {
+@@ -1713,6 +1713,11 @@ struct SubtableUnicodesCache {
      hb_free (cache);
    }
  
 +#ifdef ENABLE_ICCARM
-+  SubtableUnicodesCache(const void* cmap_base);
++  SubtableUnicodesCache(const void* cmap_base,
++			unsigned int table_length_ = 0);
 +  SubtableUnicodesCache(hb_blob_ptr_t<cmap> base_blob_);
 +#else
-   SubtableUnicodesCache(const void* cmap_base)
+   SubtableUnicodesCache(const void* cmap_base,
+ 			unsigned int table_length_ = 0)
        : base_blob(),
-         base ((const char*) cmap_base),
-@@ -1706,6 +1710,7 @@ struct SubtableUnicodesCache {
-         base ((const char *) base_blob.get()),
+@@ -1727,6 +1732,7 @@ struct SubtableUnicodesCache {
+         table_length (base_blob.get_length ()),
          cached_unicodes ()
    {}
 +#endif
  
    ~SubtableUnicodesCache()
    {
-@@ -2266,6 +2271,20 @@ struct cmap
+@@ -2366,6 +2372,23 @@ struct cmap
    DEFINE_SIZE_ARRAY (4, encodingRecord);
  };
  
 +#ifdef ENABLE_ICCARM
-+inline SubtableUnicodesCache::SubtableUnicodesCache(const void* cmap_base)
++inline SubtableUnicodesCache::SubtableUnicodesCache(const void* cmap_base,
++    unsigned int table_length_)
 +    : base_blob(),
 +      base ((const char*) cmap_base),
++      table_length (table_length_),
 +      cached_unicodes ()
 +{}
 +
 +inline SubtableUnicodesCache::SubtableUnicodesCache(hb_blob_ptr_t<cmap> base_blob_)
 +    : base_blob(base_blob_),
 +      base ((const char *) base_blob.get()),
++      table_length (base_blob.get_length ()),
 +      cached_unicodes ()
 +{}
 +#endif
@@ -1086,10 +1108,10 @@ index 7a7a77a..eaba5d2 100644
    cmap_accelerator_t (hb_face_t *face) : cmap::accelerator_t (face) {}
  };
 diff --git a/src/hb-ot-layout-common.hh b/src/hb-ot-layout-common.hh
-index ad54a1d..f8212a6 100644
+index c537ffa..41ed3ba 100644
 --- a/src/hb-ot-layout-common.hh
 +++ b/src/hb-ot-layout-common.hh
-@@ -1768,7 +1768,11 @@ struct ClassDefFormat2_4
+@@ -1734,7 +1734,11 @@ struct ClassDefFormat2_4
      typename Types::large_int ret = 0;
      for (const auto &r : rangeRecord)
        ret += r.get_population ();
@@ -1101,10 +1123,10 @@ index ad54a1d..f8212a6 100644
    }
  
    template<typename Iterator,
-@@ -4014,11 +4018,15 @@ struct ConditionAnd
-     return_trace (false);
+@@ -4193,11 +4197,15 @@ struct ConditionAnd
    }
  
+   public:
 +#ifdef ENABLE_ICCARM
 +  bool sanitize (hb_sanitize_context_t *c) const;
 +#else
@@ -1117,10 +1139,10 @@ index ad54a1d..f8212a6 100644
  
    protected:
    HBUINT16	format;		/* Format identifier--format = 3 */
-@@ -4061,11 +4069,15 @@ struct ConditionOr
-     return_trace (false);
+@@ -4241,11 +4249,15 @@ struct ConditionOr
    }
  
+   public:
 +#ifdef ENABLE_ICCARM
 +  bool sanitize (hb_sanitize_context_t *c) const;
 +#else
@@ -1133,10 +1155,10 @@ index ad54a1d..f8212a6 100644
  
    protected:
    HBUINT16	format;		/* Format identifier--format = 4 */
-@@ -4104,11 +4116,15 @@ struct ConditionNegate
-     return_trace (false);
+@@ -4285,11 +4297,15 @@ struct ConditionNegate
    }
  
+   public:
 +#ifdef ENABLE_ICCARM
 +  bool sanitize (hb_sanitize_context_t *c) const;
 +#else
@@ -1149,8 +1171,8 @@ index ad54a1d..f8212a6 100644
  
    protected:
    HBUINT16	format;		/* Format identifier--format = 5 */
-@@ -4186,6 +4202,26 @@ struct Condition
-   DEFINE_SIZE_UNION (2, format);
+@@ -4362,6 +4378,26 @@ struct Condition
+   DEFINE_SIZE_UNION (2, format.v);
  };
  
 +#ifdef ENABLE_ICCARM
@@ -1177,10 +1199,10 @@ index ad54a1d..f8212a6 100644
  bool
  _hb_recurse_condition_evaluate (const struct Condition &condition,
 diff --git a/src/hb-ot-layout-gpos-table.hh b/src/hb-ot-layout-gpos-table.hh
-index 0cfa139..a2e87e8 100644
+index f6aabc8..b5d5e2c 100644
 --- a/src/hb-ot-layout-gpos-table.hh
 +++ b/src/hb-ot-layout-gpos-table.hh
-@@ -75,6 +75,26 @@ inline bool PosLookup::dispatch_recurse_func<hb_ot_apply_context_t> (hb_ot_apply
+@@ -83,6 +83,26 @@ inline bool PosLookup::dispatch_recurse_func<hb_ot_apply_context_t> (hb_ot_apply
  
  } /* namespace GPOS_impl */
  } /* namespace Layout */
@@ -1208,10 +1230,10 @@ index 0cfa139..a2e87e8 100644
  
  
 diff --git a/src/hb-ot-layout-gsubgpos.hh b/src/hb-ot-layout-gsubgpos.hh
-index 7d49710..66d69cb 100644
+index 9fef011..6897d3f 100644
 --- a/src/hb-ot-layout-gsubgpos.hh
 +++ b/src/hb-ot-layout-gsubgpos.hh
-@@ -4790,6 +4790,12 @@ struct GSUBGPOS
+@@ -5679,6 +5679,12 @@ struct GSUBGPOS
    { get_feature_variations ().collect_feature_substitutes_with_variations (c); }
  #endif
  
@@ -1224,7 +1246,7 @@ index 7d49710..66d69cb 100644
    template <typename TLookup>
    void closure_lookups (hb_face_t      *face,
  			const hb_set_t *glyphs,
-@@ -4806,6 +4812,7 @@ struct GSUBGPOS
+@@ -5695,6 +5701,7 @@ struct GSUBGPOS
      hb_set_union (lookup_indexes, &visited_lookups);
      hb_set_subtract (lookup_indexes, &inactive_lookups);
    }
@@ -1233,10 +1255,10 @@ index 7d49710..66d69cb 100644
    void prune_langsys (const hb_map_t *duplicate_feature_map,
                        const hb_set_t *layout_scripts,
 diff --git a/src/hb-static.cc b/src/hb-static.cc
-index e328bc4..b4761a6 100644
+index 78713b2..66407b5 100644
 --- a/src/hb-static.cc
 +++ b/src/hb-static.cc
-@@ -44,8 +44,13 @@
+@@ -48,8 +48,13 @@
  
  #include "hb-ot-name-language-static.hh"
  
@@ -1250,6 +1272,20 @@ index e328bc4..b4761a6 100644
  
  DEFINE_NULL_NAMESPACE_BYTES (OT, Index) =  {0xFF,0xFF};
  DEFINE_NULL_NAMESPACE_BYTES (OT, VarIdx) =  {0xFF,0xFF,0xFF,0xFF};
--- 
-2.44.0.windows.1
-
+diff --git a/src/hb.hh b/src/hb.hh
+index 6e7105a..53223f1 100644
+--- a/src/hb.hh
++++ b/src/hb.hh
+@@ -313,8 +313,12 @@
+ #elif defined(_MSC_VER)
+ #define HB_FUNC __FUNCSIG__
+ #else
++#ifdef DISENABLE_MINI_DEBUG
++#define HB_FUNC ""
++#else
+ #define HB_FUNC __func__
+ #endif
++#endif
+ 
+ #if defined(__SUNPRO_CC) && (__SUNPRO_CC < 0x5140)
+ /* https://github.com/harfbuzz/harfbuzz/issues/630 */
